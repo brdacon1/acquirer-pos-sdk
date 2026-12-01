@@ -191,3 +191,4 @@ Fora desta entrega, na ordem do roadmap (doc §18):
 ## Avisos
 
 Este código implementa regras públicas da EMVCo para estudo e para servir de base de um SDK real. Não é um kernel certificado. Homologação (L2/L3) é responsabilidade da adquirente, por modelo de terminal, versão e host, com ferramenta qualificada.
+# acquirer-pos-sdk
