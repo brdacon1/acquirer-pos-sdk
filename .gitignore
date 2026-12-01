@@ -1,0 +1,11 @@
+.gradle/
+build/
+.idea/
+*.iml
+local.properties
+.kotlin/
+.build/
+
+# Arquivos locais do macOS e documentos de terceiros (não versionar)
+.DS_Store
+.documents/EMV_v4.4_Book_3_Application_Specification.pdf
