@@ -12,6 +12,8 @@ interface DeviceRepository {
     suspend fun waitCard(modes: Set<EntryMode>, timeoutMillis: Long): Outcome<EntryMode>
     /** Espera o cartão sair do leitor. Cartão já removido também é sucesso. */
     suspend fun waitRemoval(): Outcome<Unit>
+    /** Senha no PIN pad; null se o cliente cancelou. Os dígitos não saem do terminal. */
+    suspend fun readPin(attemptsLeft: Int?): Outcome<String?>
     /** Interrompe [waitCard] em andamento. */
     fun cancelWait()
     fun info(): Outcome<DeviceInfo>

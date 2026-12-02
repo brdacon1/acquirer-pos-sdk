@@ -4,7 +4,11 @@ import com.acquirer.terminal.contract.PaymentType
 
 data class MerchantInfo(val name: String, val taxId: String, val mcc: String)
 
-data class Limits(val maxAmount: Long, val maxInstallments: Int)
+/**
+ * Limites de venda. [contactlessMaxAmount] habilita aproximação até esse valor (centavos).
+ * Nulo: aproximação desligada no terminal. Acima do limite, só contato.
+ */
+data class Limits(val maxAmount: Long, val maxInstallments: Int, val contactlessMaxAmount: Long? = null)
 
 data class Timeouts(val cardMillis: Long, val pinMillis: Long, val hostMillis: Long)
 

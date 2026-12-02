@@ -115,7 +115,7 @@ class LifecycleScenariosTest {
     }
 
     @Test
-    fun `tampered tables keep the last valid version`() = runBlocking {
+    fun `tampered tables keep the last valid version`() = runBlocking<Unit> {
         val f = SdkFixture()
         f.start()
 
@@ -172,7 +172,7 @@ class LifecycleScenariosTest {
     }
 
     @Test
-    fun `overdue reversal blocks new sales until it is resolved`() = runBlocking {
+    fun `overdue reversal blocks new sales until it is resolved`() = runBlocking<Unit> {
         val f = SdkFixture(config = testConfig(pendingReversalMaxAgeMillis = 1_000))
         f.start()
         f.host.authorizationDelayMillis = 1_500
@@ -311,7 +311,7 @@ class LifecycleScenariosTest {
     }
 
     @Test
-    fun `sync picks up a newer config version from the backend`() = runBlocking {
+    fun `sync picks up a newer config version from the backend`() = runBlocking<Unit> {
         val f = SdkFixture()
         f.start()
         f.host.publishConfig(com.acquirer.pos.modules.payment.terminal.data.model.TerminalConfigCodec.encode(testConfig(version = 18)))

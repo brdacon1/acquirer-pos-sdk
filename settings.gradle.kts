@@ -11,5 +11,7 @@ include(
     ":pos-sdk:modules:payment",
     ":pos-sdk:implementation",
     ":pos-sdk:mock-data",
+    ":pos-sdk:simulation",
+    ":pos-sdk:simulator-cli",
     ":pos-sdk:tests",
 )

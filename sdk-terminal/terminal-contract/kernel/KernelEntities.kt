@@ -14,6 +14,8 @@ data class KernelStartRequest(
     val installments: Int,
     /** Política do merchant: forçar online (ativa o bit "Merchant forced transaction online" na TVR). */
     val forceOnline: Boolean,
+    /** Modo pelo qual o leitor recebeu o cartão (contato ou aproximação). Vai para o [CardSnapshot]. */
+    val entryMode: EntryMode,
 )
 
 sealed interface KernelStart {
@@ -57,13 +59,20 @@ interface KernelCallbacks {
 
     /** Índice escolhido em [options], ou null se o cliente cancelou. */
     suspend fun selectApplication(options: List<CardApplication>): Int?
+
+    /**
+     * Pede a senha ao cliente (o SDK emite [TerminalEvent.EnterPin] com [attemptsLeft] e espera).
+     * Devolve o PIN digitado, ou null se o cliente cancelou. O PIN nunca vai para log nem para o resultado.
+     */
+    suspend fun requestPin(attemptsLeft: Int?): String?
 }
 
 data class CardApplication(val label: String, val aid: String, val priority: Int)
 
 /** Eventos para a UI. O app desenha a tela a partir deles; o SDK não desenha nada. */
 sealed interface TerminalEvent {
-    data object WaitingCard : TerminalEvent
+    /** Leitor aguarda o cartão. [modes] diz como o cliente pode apresentá-lo (aproximar e/ou inserir). */
+    data class WaitingCard(val modes: Set<EntryMode>) : TerminalEvent
 
     data class CardDetected(val mode: EntryMode) : TerminalEvent
 

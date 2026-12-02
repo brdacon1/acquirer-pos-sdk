@@ -73,7 +73,7 @@ class SaleUseCaseTest {
         assertEquals(listOf(OutboxKind.CONFIRMATION), outbox.pending().map { it.kind })
         assertEquals(
             listOf(
-                TerminalEvent.WaitingCard,
+                TerminalEvent.WaitingCard(setOf(EntryMode.CHIP)),
                 TerminalEvent.CardDetected(EntryMode.CHIP),
                 TerminalEvent.Processing,
                 TerminalEvent.RemoveCard,

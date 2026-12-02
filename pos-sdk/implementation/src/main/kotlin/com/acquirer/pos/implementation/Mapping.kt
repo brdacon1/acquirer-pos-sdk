@@ -113,6 +113,7 @@ internal fun Failure.toPublic(): SdkError = when (this) {
     Failure.PendingSync -> SdkError.PendingSync
     Failure.CardNotSupported -> SdkError.CardNotSupported
     Failure.CardBlocked -> SdkError.CardBlocked
+    Failure.PinBlocked -> SdkError.PinBlocked
     Failure.CardRemoved -> SdkError.CardRemoved
     Failure.Timeout -> SdkError.Timeout
     Failure.HostUnavailable -> SdkError.HostUnavailable
@@ -175,7 +176,7 @@ internal fun TxState.toStatus(): TransactionStatus = when (this) {
 }
 
 internal fun TerminalEvent.toPublic(): PaymentEvent = when (this) {
-    TerminalEvent.WaitingCard -> PaymentEvent.WaitingCard
+    is TerminalEvent.WaitingCard -> PaymentEvent.WaitingCard(modes.map { it.toPublic() }.toSet())
     is TerminalEvent.CardDetected -> PaymentEvent.CardDetected(mode.toPublic())
     is TerminalEvent.EnterPin -> PaymentEvent.EnterPin(attemptsLeft)
     TerminalEvent.Processing -> PaymentEvent.Processing

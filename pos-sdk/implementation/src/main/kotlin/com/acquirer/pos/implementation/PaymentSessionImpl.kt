@@ -27,7 +27,6 @@ internal class PaymentSessionImpl(
     private val channel = Channel<PaymentEvent>(Channel.UNLIMITED)
     private val cancelRequested = AtomicBoolean(false)
     private val pendingSelection = AtomicReference<CompletableDeferred<Int?>?>(null)
-
     private val hooks = PaymentHooks(
         emit = { event -> channel.trySend(event.toPublic()) },
         chooseApplication = { options -> chooseApplication(options) },

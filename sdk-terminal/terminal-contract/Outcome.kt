@@ -13,6 +13,7 @@ sealed interface FailureReason {
     data object Timeout : FailureReason
     data object CardRemoved : FailureReason
     data object CardBlocked : FailureReason
+    data object PinBlocked : FailureReason
     data object CardNotSupported : FailureReason
     data object ChipReadFailure : FailureReason
     data object Cancelled : FailureReason

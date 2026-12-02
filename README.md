@@ -27,7 +27,9 @@ acquirer-pos-sdk/
     ├── modules/
     │   ├── acquirer/                 Backend da adquirente (datasource e fake)
     │   └── payment/                  Pagamento: venda, lote e as áreas transaction (registros, outbox) e terminal (configuração, estado)
-    ├── mock-data/                    Distribuição com dados fixos: AcquirerPos.create()
+    ├── mock-data/                    Fixtures e montagem do terminal simulado (uso interno dos testes e da simulação)
+    ├── simulation/                   O QUE O APP DE SIMULAÇÃO IMPORTA: SimulatedPos e SimulationProfile (só tipos públicos)
+    ├── simulator-cli/                App de simulação independente, sem Android: roda o SDK sozinho pela fachada
     └── tests/                        Suíte
 ```
 
@@ -44,7 +46,7 @@ O backend é chamado **pelo SDK**, nunca pelo app. O app só inicia uma operaç�
 
 ### Como o app integra
 
-O app importa só `pos-sdk:contract` e a distribuição escolhida. Hoje, para desenvolver, a distribuição é `pos-sdk:mock-data`:
+O app importa só `pos-sdk:contract` e a distribuição escolhida. Hoje, para desenvolver, a distribuição é `pos-sdk:simulation`, que expõe `SimulatedPos` com tipos públicos e esconde o núcleo (`mock-data`, `hardware-simulator`, `payment`) em `implementation`:
 
 ```kotlin
 import com.acquirer.pos.sdk.AcquirerPos
@@ -73,11 +75,11 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 ./gradlew test
 ```
 
-Resultado da última execução: **139 testes, 0 falhas** (módulo `pos-sdk/tests`).
+Resultado da última execução: **152 testes, 0 falhas** (módulo `pos-sdk/tests`).
 
 ## Uso pelo app
 
-O app depende só de `pos-sdk:contract` e da distribuição (`pos-sdk:mock-data` hoje). No terminal real, a distribuição do fabricante entrega as fontes (fase 4).
+O app depende só de `pos-sdk:contract` e da distribuição (`pos-sdk:simulation` hoje). No terminal real, a distribuição do fabricante entrega as fontes (fase 4).
 
 ```kotlin
 // Desenvolvimento: terminal simulado (pos-sdk:mock-data). Em produção, o mesmo tipo vem de sdk-sunmi.

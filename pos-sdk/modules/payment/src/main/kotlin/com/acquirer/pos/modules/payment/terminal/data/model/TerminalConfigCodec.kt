@@ -30,6 +30,8 @@ object TerminalConfigCodec {
     private val MIN_SDK_VERSION = Tag("DF1C")
     private val TERMINAL_COUNTRY = Tag("DF1D")
     private val EMV_APP_VERSION = Tag("DF1E")
+    /** Opcional: ausente quando a aproximação está desligada. */
+    private val CONTACTLESS_MAX = Tag("DF1F")
 
     private val TYPE_BITS = mapOf(PaymentType.CREDIT to 0x01, PaymentType.DEBIT to 0x02, PaymentType.VOUCHER to 0x04)
 
@@ -52,7 +54,7 @@ object TerminalConfigCodec {
             prim(MIN_SDK_VERSION, ascii(config.minSdkVersion)),
             prim(TERMINAL_COUNTRY, ascii(config.terminalCountryCode)),
             prim(EMV_APP_VERSION, EmvTablesCodec.intBytes(config.emvApplicationVersion, 2)),
-        )
+        ) + listOfNotNull(config.limits.contactlessMaxAmount?.let { prim(CONTACTLESS_MAX, EmvTablesCodec.longBytes(it)) })
         return Tlv.encode(listOf(TlvNode.template(ROOT, children)))
     }
 
@@ -84,6 +86,7 @@ object TerminalConfigCodec {
             limits = Limits(
                 maxAmount = EmvTablesCodec.longFrom(field(MAX_AMOUNT)),
                 maxInstallments = field(MAX_INSTALLMENTS)[0].toInt() and 0xFF,
+                contactlessMaxAmount = root.children.singleOrNull { it.tag == CONTACTLESS_MAX }?.value?.let { EmvTablesCodec.longFrom(it) },
             ),
             timeouts = Timeouts(
                 cardMillis = EmvTablesCodec.intFrom(field(CARD_TIMEOUT)).toLong(),

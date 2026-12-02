@@ -12,6 +12,7 @@ class DeviceRepositoryImpl(private val datasource: DeviceDatasource) : DeviceRep
     override suspend fun waitCard(modes: Set<EntryMode>, timeoutMillis: Long) =
         guard { datasource.waitCard(modes, timeoutMillis) }.flatten()
     override suspend fun waitRemoval() = guard { datasource.waitRemoval() }
+    override suspend fun readPin(attemptsLeft: Int?) = guard { datasource.readPin(attemptsLeft) }.flatten()
     override fun cancelWait() = datasource.cancelWait()
     override fun info() = guardSync { datasource.info() }
     override suspend fun checkIntegrity() = guard { datasource.integrity() }

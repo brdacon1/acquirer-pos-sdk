@@ -56,7 +56,8 @@ public data class CancellationRequest(val transactionId: TransactionId)
 
 /** Eventos para a UI. O app desenha a tela; o SDK não desenha. */
 public sealed interface PaymentEvent {
-    public data object WaitingCard : PaymentEvent
+    /** Leitor aguarda o cartão. [modes]: como o cliente pode apresentá-lo (aproximar e/ou inserir). */
+    public data class WaitingCard(val modes: Set<EntryMode>) : PaymentEvent
 
     public data class CardDetected(val mode: EntryMode) : PaymentEvent
 

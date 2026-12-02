@@ -38,11 +38,12 @@ class SimulatedTerminal(
     chip: ChipProfile = ChipProfile(),
     val config: TerminalConfig = FakeData.terminalConfig(),
     val tables: EmvTables = FakeData.tables(),
+    /** Leitor simulado: define modelo, serial e capacidades (contato, aproximação) do terminal. */
+    val device: FakeDevice = FakeDevice(),
 ) {
     val system = FakeSystemDatasource()
     val clock = system
     val ids = system
-    val device = FakeDevice()
     val printerHardware = FakePrinter()
     val kernel = FakeKernel(chip)
     private val signer = HmacSigner("chave-de-simulacao-nao-usar-em-producao".toByteArray())

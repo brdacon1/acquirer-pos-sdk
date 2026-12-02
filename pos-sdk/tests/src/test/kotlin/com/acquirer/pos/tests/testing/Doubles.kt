@@ -150,6 +150,8 @@ class StubDevice(private var deviceInfo: DeviceInfo = defaultInfo()) : DeviceRep
         cancels++
     }
 
+    override suspend fun readPin(attemptsLeft: Int?): Outcome<String?> = Outcome.Ok(null)
+
     override fun info(): Outcome<DeviceInfo> = Outcome.Ok(deviceInfo)
     override suspend fun checkIntegrity(): Outcome<IntegrityVerdict> = Outcome.Ok(integrity)
 

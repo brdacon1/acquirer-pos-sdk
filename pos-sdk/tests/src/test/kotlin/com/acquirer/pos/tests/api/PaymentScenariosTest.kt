@@ -56,7 +56,7 @@ class PaymentScenariosTest {
         assertEquals("9001", receipt.hostNsu)
         assertEquals(EntryMode.CHIP, receipt.entryMode)
         assertEquals(
-            listOf(PaymentEvent.WaitingCard, PaymentEvent.CardDetected(EntryMode.CHIP), PaymentEvent.Processing, PaymentEvent.RemoveCard),
+            listOf(PaymentEvent.WaitingCard(setOf(EntryMode.CHIP)), PaymentEvent.CardDetected(EntryMode.CHIP), PaymentEvent.Processing, PaymentEvent.RemoveCard),
             events.await(),
         )
         assertEquals(1, f.device.removalCount)
@@ -169,7 +169,7 @@ class PaymentScenariosTest {
     }
 
     @Test
-    fun `a second payment while one is running gets Busy`() = runBlocking {
+    fun `a second payment while one is running gets Busy`() = runBlocking<Unit> {
         val f = SdkFixture()
         f.start()
         f.device.holdNextCards(true)

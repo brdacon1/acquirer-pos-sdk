@@ -16,6 +16,9 @@ sealed interface Failure {
 
     data object CardBlocked : Failure
 
+    /** PIN errado até o limite de tentativas: o cartão fica bloqueado para senha. */
+    data object PinBlocked : Failure
+
     data object CardRemoved : Failure
 
     data object Timeout : Failure

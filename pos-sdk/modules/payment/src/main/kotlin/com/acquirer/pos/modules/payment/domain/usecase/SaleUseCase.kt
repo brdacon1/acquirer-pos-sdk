@@ -75,11 +75,14 @@ class SaleUseCase(
         if (drainer.hasOverdueReversal(services.clock.nowMillis(), config.pendingReversalMaxAgeMillis)) {
             return PaymentOutcome.Failed(Failure.PendingSync)
         }
-        val serial = when (val info = device.info()) {
-            is Outcome.Ok -> info.value.serial
+        val info = when (val result = device.info()) {
+            is Outcome.Ok -> result.value
             is Outcome.Failed -> return PaymentOutcome.Failed(Failure.Internal("DEVICE_INFO"))
         }
-        return runSale(request, hooks, config, tables, serial)
+        // Modos vêm do leitor e da configuração: sem nenhum, o terminal não lê este cartão (sem tocar no hardware).
+        val modes = Business.cardModes(info.capabilities, request.amount, config.limits.contactlessMaxAmount)
+        if (modes.isEmpty()) return PaymentOutcome.Failed(Failure.CardNotSupported)
+        return runSale(request, hooks, config, tables, info.serial, modes)
     }
 
     /** Cancelamento de venda confirmada (VOID). Não lê cartão. */
@@ -95,6 +98,7 @@ class SaleUseCase(
         config: TerminalConfig,
         tables: EmvTables,
         serial: String,
+        modes: Set<EntryMode>,
     ): PaymentOutcome {
         val now = services.clock.nowMillis()
         var tx = TransactionRecord(
@@ -123,8 +127,8 @@ class SaleUseCase(
         )
         transactions.save(tx)
 
-        hooks.emit(TerminalEvent.WaitingCard)
-        val mode = when (val waited = cards.waitCard(Business.CARD_MODES, config.timeouts.cardMillis)) {
+        hooks.emit(TerminalEvent.WaitingCard(modes))
+        val mode = when (val waited = cards.waitCard(modes, config.timeouts.cardMillis)) {
             is Outcome.Ok -> waited.value
             is Outcome.Failed -> return failBeforeCard(tx, waited.reason)
         }
@@ -139,6 +143,7 @@ class SaleUseCase(
                 paymentType = request.type,
                 installments = request.installments,
                 forceOnline = config.forceOnline,
+                entryMode = mode,
             ),
             callbacks(hooks),
             ),
@@ -462,6 +467,7 @@ class SaleUseCase(
         FailureReason.Timeout -> PaymentOutcome.Failed(Failure.Timeout)
         FailureReason.CardRemoved -> PaymentOutcome.Failed(Failure.CardRemoved)
         FailureReason.CardBlocked -> PaymentOutcome.Failed(Failure.CardBlocked)
+        FailureReason.PinBlocked -> PaymentOutcome.Failed(Failure.PinBlocked)
         FailureReason.CardNotSupported, FailureReason.ChipReadFailure -> PaymentOutcome.Failed(Failure.CardNotSupported)
         is FailureReason.Vendor -> PaymentOutcome.Failed(Failure.Internal(diagnosticId()))
     }
@@ -471,6 +477,7 @@ class SaleUseCase(
         FailureReason.Timeout -> "TIMEOUT"
         FailureReason.CardRemoved -> "CARD_REMOVED"
         FailureReason.CardBlocked -> "CARD_BLOCKED"
+        FailureReason.PinBlocked -> "PIN_BLOCKED"
         FailureReason.CardNotSupported -> "CARD_NOT_SUPPORTED"
         FailureReason.ChipReadFailure -> "CHIP_READ_FAILURE"
         is FailureReason.Vendor -> "VENDOR"
@@ -482,5 +489,14 @@ class SaleUseCase(
         override fun onEvent(event: TerminalEvent) = hooks.emit(event)
 
         override suspend fun selectApplication(options: List<CardApplication>): Int? = hooks.chooseApplication(options)
+
+        /** Mostra EnterPin e lê a senha no PIN pad do terminal. A senha não passa pela API pública nem pelo app. */
+        override suspend fun requestPin(attemptsLeft: Int?): String? {
+            hooks.emit(TerminalEvent.EnterPin(attemptsLeft))
+            return when (val read = device.readPin(attemptsLeft)) {
+                is Outcome.Ok -> read.value
+                is Outcome.Failed -> null
+            }
+        }
     }
 }

@@ -46,6 +46,13 @@ data class ChipProfile(
     val refusesAfterHostApproval: Boolean = false,
     /** Cartão sai do leitor antes do segundo GENERATE AC: kernel devolve CardRemoved. */
     val removedBeforeFinalGenerateAc: Boolean = false,
+    /**
+     * Senha do cartão (online PIN) para vendas com chip. Null: o cartão não pede senha.
+     * Só vale para [EntryMode.CHIP]: aproximação segue sem CVM, como num cartão real.
+     */
+    val pin: String? = null,
+    /** Tentativas de senha antes de bloquear. */
+    val pinAttempts: Int = 3,
 )
 
 /**
@@ -78,6 +85,17 @@ class FakeKernel(private val profile: ChipProfile = ChipProfile()) : KernelDatas
         val aid = aids.firstOrNull { Hex.encode(it.aid) == chosenAid }
             ?: return KernelStart.Finished(KernelOutcome.Failed(FailureReason.CardNotSupported))
 
+        // CVM antes da análise de ações, como no EMV. O resultado vai para o 9F34 (CVM Results).
+        val pin = profile.pin
+        val cvmResults = if (request.entryMode == EntryMode.CHIP && pin != null) {
+            verifyPin(callbacks, pin, profile.pinAttempts)?.let { reason ->
+                return KernelStart.Finished(KernelOutcome.Failed(reason))
+            }
+            CVM_PIN_ONLINE_SUCCESS
+        } else {
+            CVM_NONE
+        }
+
         val tvr = Tvr()
         profile.tvrEffects.forEach { tvr.set(it) }
         if (request.forceOnline) tvr.set(TvrBit.MERCHANT_FORCED_ONLINE)
@@ -101,8 +119,8 @@ class FakeKernel(private val profile: ChipProfile = ChipProfile()) : KernelDatas
                 maskedPan = profile.maskedPan,
                 aid = Hex.decode(chosenAid),
                 brand = profile.brand,
-                entryMode = EntryMode.CHIP,
-                emvData = emvData(request, tvr),
+                entryMode = request.entryMode,
+                emvData = emvData(request, tvr, cvmResults),
             ),
         )
     }
@@ -131,7 +149,22 @@ class FakeKernel(private val profile: ChipProfile = ChipProfile()) : KernelDatas
     }
 
     /** DE 55 com os campos mínimos do §3 do guia (ARQC, TVR, valor, moeda, etc.). */
-    private fun emvData(request: KernelStartRequest, tvr: Tvr): ByteArray {
+    /**
+     * Pede a senha até acertar, cancelar ou esgotar as tentativas. Devolve null se verificou,
+     * ou a falha que encerra a venda. Cada tentativa errada reemite EnterPin com as tentativas restantes.
+     */
+    private suspend fun verifyPin(callbacks: KernelCallbacks, expected: String, attempts: Int): FailureReason? {
+        var left = attempts
+        while (true) {
+            val typed = callbacks.requestPin(left) ?: return FailureReason.Cancelled
+            if (typed == expected) return null
+            left--
+            if (left <= 0) return FailureReason.PinBlocked
+        }
+    }
+
+    /** DE 55 com os campos mínimos do §3 do guia (ARQC, TVR, valor, moeda, etc.). */
+    private fun emvData(request: KernelStartRequest, tvr: Tvr, cvmResults: ByteArray): ByteArray {
         val nodes = listOf(
             TlvNode.primitive(Tags.APPLICATION_CRYPTOGRAM, cryptogram(CryptogramType.ARQC)),
             TlvNode.primitive(Tags.CRYPTOGRAM_INFORMATION_DATA, byteArrayOf(CryptogramInfoData.encode(CryptogramType.ARQC).toByte())),
@@ -146,8 +179,16 @@ class FakeKernel(private val profile: ChipProfile = ChipProfile()) : KernelDatas
             TlvNode.primitive(Tags.ISSUER_APPLICATION_DATA, Hex.decode("06010A03A0000000")),
             TlvNode.primitive(Tags.TERMINAL_COUNTRY_CODE, Bcd.encode(76, 2)),
             TlvNode.primitive(Tags.TERMINAL_CAPABILITIES, Hex.decode("E0F8C8")),
-            TlvNode.primitive(Tags.CVM_RESULTS, Hex.decode("3F0000")),
+            TlvNode.primitive(Tags.CVM_RESULTS, cvmResults),
         )
         return Tlv.encode(nodes)
+    }
+
+    private companion object {
+        /** Sem CVM realizado (valor original do simulador: 3F 00 00). */
+        val CVM_NONE = byteArrayOf(0x3F, 0x00, 0x00)
+
+        /** PIN online cifrado verificado: método 02, condição 00 (always), resultado 02 (successful). */
+        val CVM_PIN_ONLINE_SUCCESS = byteArrayOf(0x02, 0x00, 0x02)
     }
 }

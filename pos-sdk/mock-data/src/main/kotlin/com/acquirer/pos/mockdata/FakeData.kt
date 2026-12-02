@@ -23,11 +23,12 @@ object FakeData {
         pendingReversalMaxAgeMillis: Long = 3_600_000,
         hostMillis: Long = 500,
         version: Int = 17,
+        contactlessMaxAmount: Long? = null,
     ) = TerminalConfig(
         version = version,
         merchant = MerchantInfo("Loja Teste", "12345678000199", "5411"),
         enabledTypes = setOf(PaymentType.CREDIT, PaymentType.DEBIT, PaymentType.VOUCHER),
-        limits = Limits(maxAmount = 10_000_000, maxInstallments = 12),
+        limits = Limits(maxAmount = 10_000_000, maxInstallments = 12, contactlessMaxAmount = contactlessMaxAmount),
         timeouts = Timeouts(cardMillis = 2_000, pinMillis = 2_000, hostMillis = hostMillis),
         forceOnline = true,
         offlineApprovalAllowed = false,
